@@ -10,6 +10,7 @@ import mimetypes
 from pathlib import Path
 import re
 import secrets
+import sys
 from threading import Lock, Timer
 import time
 import webbrowser
@@ -35,6 +36,8 @@ def ollama(path, data=None):
 
 
 class Server(ThreadingHTTPServer):
+    # On Windows SO_REUSEADDR allows a second listener on the same live port.
+    allow_reuse_address = sys.platform != "win32"
     # Several windows can install the offline asset cache concurrently.
     request_queue_size = 128
 

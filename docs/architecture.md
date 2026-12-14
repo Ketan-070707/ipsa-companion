@@ -24,6 +24,8 @@ Le serveur Python sert uniquement les fichiers construits et les ponts locaux. A
 
 ## Hors connexion et téléphone
 
+En cas de navigation pendant une écriture, Companion tente de conserver une copie transitoire dans sessionStorage. Seul cet onglet peut la récupérer, et uniquement si la révision persistée correspond encore. Les pièces volumineuses peuvent dépasser le quota. Avant de fermer la page, attends la disparition de la barre d’enregistrement.
+
 `scripts/cache.mjs` produit les icônes et le service worker. Son cache porte une empreinte des ressources statiques, y compris les modules différés. Il ne contient aucun export utilisateur, appel d’API ou réponse personnalisée. La nouvelle version attend la fermeture des anciennes fenêtres avant de remplacer leur cache. Si l’espace disque manque ou si le navigateur supprime les données du site, le cache et la base locale peuvent disparaître.
 
 Une installation sur téléphone nécessite de servir le contenu de **dist** à la racine d’une origine HTTPS dédiée et maîtrisée. Construis sur ton PC, transfère uniquement le contenu statique sur un hébergement HTTPS que tu contrôles, puis ouvre son URL dans Safari et utilise Partager → Sur l’écran d’accueil. Sur Android utilise Installer dans Chrome. Ne publie jamais de sauvegarde avec le site. L’adresse 127.0.0.1 du PC est inaccessible depuis un autre appareil. Garde le serveur Python en boucle locale. Aucun hébergement n’a été souscrit. Coût local nul hors matériel et connexion, hébergement distant selon l’offre retenue. L’hébergeur peut modifier le code servi, choisis-le en conséquence.

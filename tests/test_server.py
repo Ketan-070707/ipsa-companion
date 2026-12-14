@@ -22,6 +22,11 @@ class LocalServer(TestCase):
         self.server.session = None
         self.auth = "Bearer " + secrets.token_hex(32)
 
+    def test_single_listener(self):
+        with self.assertRaises(OSError):
+            with Server(self.server.server_port):
+                pass
+
     def call(self, endpoint, data=None, **headers):
         conn = HTTPConnection(self.server.authority, timeout=4)
         h = {"Authorization": self.auth, "Content-Type": "application/json", **headers}

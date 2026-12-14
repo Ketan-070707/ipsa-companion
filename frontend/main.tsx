@@ -40,7 +40,7 @@ import '@fontsource-variable/inter'
 import './styles.css'
 import { Home } from './Home'
 import { Dialog } from './ui'
-import { read, persist } from './storage'
+import { read, persist, checkpointOnExit } from './storage'
 import { changes, empty } from './data'
 import type { Data, Page, Props } from './model'
 import { ProfileForm, SettingsPage, Notifications } from './Settings'
@@ -166,7 +166,9 @@ function App({ initial }: { initial: Data }) {
     open(false)
     window.scrollTo(0, 0)
   }, [])
+  const [saving, setSaving] = useState(false)
   const commit = useCallback((next: Data) => {
+    setSaving(true)
     latest.current = next
     set(next)
     pending.current++
@@ -183,7 +185,9 @@ function App({ initial }: { initial: Data }) {
         )
         return false
       })
-      .finally(() => pending.current--)
+      .finally(() => {
+        if (!--pending.current) setSaving(false)
+      })
   }, [])
   const save = useCallback((patch: Partial<Data>) => {
     const prev = latest.current,
@@ -220,10 +224,12 @@ function App({ initial }: { initial: Data }) {
       route = () => go(current()),
       guard = (e: BeforeUnloadEvent) => {
         if (pending.current) {
+          checkpointOnExit()
           e.preventDefault()
           e.returnValue = true
         }
       }
+    window.addEventListener('pagehide', checkpointOnExit)
     window.addEventListener('keydown', key)
     window.addEventListener('popstate', route)
     window.addEventListener('online', net)
@@ -246,6 +252,7 @@ function App({ initial }: { initial: Data }) {
         .catch(() => flash('Cache hors ligne indisponible'))
     return () => {
       clearInterval(t)
+      window.removeEventListener('pagehide', checkpointOnExit)
       window.removeEventListener('keydown', key)
       window.removeEventListener('popstate', route)
       window.removeEventListener('online', net)
@@ -360,7 +367,13 @@ function App({ initial }: { initial: Data }) {
         </div>
       </aside>
       <div className="workspace">
-        <header>
+        <header aria-busy={saving}>
+          {saving && (
+            <progress
+              aria-label="Enregistrement en cours"
+              style={{ position: 'absolute', height: 3, width: '100%', bottom: 0, left: 0 }}
+            />
+          )}
           <button className="icon ghost desktop" title="Réduire le menu" onClick={() => collapse(!collapsed)}>
             <PanelLeft />
           </button>

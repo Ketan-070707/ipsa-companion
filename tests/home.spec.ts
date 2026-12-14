@@ -1,4 +1,20 @@
 import { test, expect } from '@playwright/test'
+test('récupération du dernier état de l’onglet sans écraser une révision plus récente', async ({ page }) => {
+  const sample = (await import('../frontend/data')).demo()
+  await page.goto('/mark.svg')
+  const stage = (name: string) =>
+    page.evaluate((data) => sessionStorage.setItem('companion-pending', JSON.stringify({ rev: 0, data })), {
+      ...sample,
+      profile: { ...sample.profile, name },
+    })
+  await stage('Révision')
+  await page.goto('/')
+  await expect(page.getByText('Bonjour, Révision')).toBeVisible()
+  expect(await page.evaluate(() => sessionStorage.getItem('companion-pending'))).toBeNull()
+  await stage('Périmé')
+  await page.reload()
+  await expect(page.getByText('Bonjour, Révision')).toBeVisible()
+})
 for (const [width, height] of [
   [1440, 900],
   [390, 844],
