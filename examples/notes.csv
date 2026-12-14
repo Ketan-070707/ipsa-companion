@@ -1,0 +1,4 @@
+id;matiere;semestre;ue;date;type;note;bareme;coefficient;poids_matiere;ects
+meca-p1;Mécanique appliquée;S1;Ingénierie;2026-10-04;Partiel;15;20;3;2;6
+meca-d1;Mécanique appliquée;S1;Ingénierie;2026-10-07;DS;6,5;10;2;2;6
+meca-t1;Mécanique appliquée;S1;Ingénierie;2026-10-14;TP;16;20;1;2;6

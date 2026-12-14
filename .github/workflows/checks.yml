@@ -1,0 +1,30 @@
+name: Check Companion
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run build
+      - run: python -m unittest discover -s tests
+      - run: npx playwright install --with-deps chromium
+      - name: Test production with Chromium
+        run: |
+          python backend/server.py &
+          trap 'kill $!' EXIT
+          curl --retry-connrefused --retry 5 -fsS http://127.0.0.1:4174/health
+          npm run e2e

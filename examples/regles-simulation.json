@@ -1,0 +1,11 @@
+{
+  "semester": "S1",
+  "source": "Exemple fictif, à remplacer",
+  "subjectMin": 8,
+  "unitMin": 10,
+  "semesterMin": 11,
+  "gradeMin": 4,
+  "credits": 9,
+  "compensation": "unit",
+  "resit": "best"
+}

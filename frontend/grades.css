@@ -1,0 +1,450 @@
+.g-page {
+  min-width: 0;
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.g-page :where(.stack, .card, .row, .between, .tabs, label, .modal, .g-pair, input, select) {
+  min-width: 0;
+}
+.g-page :where(input, select) {
+  max-width: 100%;
+}
+.g-page :where(button) {
+  white-space: normal;
+}
+.g-page :where(.stack) {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.g-page :where(small) {
+  line-height: 1.55;
+}
+.g-page :where(a) {
+  color: var(--blue);
+}
+.g-page :where(select) {
+  text-overflow: ellipsis;
+}
+.g-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.g-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--blue);
+}
+.g-actions {
+  margin-left: auto;
+}
+.g-selectline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+.g-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.g-pair :where(input, select),
+.g-selectline select {
+  width: 100%;
+}
+.g-page .between > .g-pair {
+  max-width: 260px;
+}
+.g-page .g-tools select,
+.g-page .g-filter select,
+.g-page .between > select {
+  width: auto;
+  max-width: min(100%, 230px);
+}
+.g-blue {
+  color: var(--blue);
+}
+.g-good {
+  color: var(--green);
+}
+.g-warn {
+  color: var(--orange);
+}
+.g-error {
+  color: var(--red);
+  background: color-mix(in srgb, var(--red) 7%, transparent);
+  padding: 11px 14px;
+  border-radius: 10px;
+}
+.g-empty {
+  text-align: center;
+  justify-items: center;
+  padding-block: 34px;
+}
+.g-empty > svg {
+  color: var(--blue);
+}
+.g-empty .row {
+  justify-content: center;
+}
+.g-plot {
+  height: 185px;
+  min-width: 0;
+  margin-top: 18px;
+  display: grid;
+  align-items: center;
+}
+.g-plot .recharts-cartesian-axis-tick-value {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.g-trend i {
+  border-top: 2px dashed var(--green);
+  width: 18px;
+}
+.g-page .g-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+}
+.g-metrics > div {
+  display: grid;
+  align-content: space-between;
+  align-items: center;
+  gap: 5px;
+}
+.g-metrics > div:not(:first-child) {
+  border-left: 1px solid var(--line);
+  padding-left: clamp(12px, 2.4cqw, 38px);
+}
+.g-metrics b,
+.g-big {
+  font-weight: 650;
+  font-size: clamp(19px, 2.6cqw, 26px);
+  letter-spacing: -0.04em;
+}
+.g-metrics b small,
+.g-big small {
+  font-weight: 500;
+  letter-spacing: normal;
+  font-size: 0.55em;
+}
+.g-metrics b {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  line-height: 1.25;
+}
+.g-big {
+  font-size: 30px;
+  color: var(--blue);
+}
+.g-grade,
+.g-subject,
+.g-rank {
+  display: grid;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.g-grade {
+  grid-template-columns: 2.2fr 0.8fr 0.9fr 1fr 1.15fr 40px;
+}
+.g-rank {
+  grid-template-columns: 1.8fr 1.1fr 1.1fr 1fr 40px;
+}
+.g-subject {
+  grid-template-columns: minmax(0, 1fr) 155px 54px 40px;
+}
+.g-header {
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 0 0 12px;
+  border-top: 0;
+}
+.g-grade b,
+.g-subject b {
+  font-size: 15px;
+  font-weight: 650;
+}
+.g-grade > div > small,
+.g-subject > div > small {
+  display: block;
+  margin-top: 3px;
+}
+.g-grade > span > small:first-child,
+.g-rank > span > small:first-child {
+  display: none;
+}
+.g-grade > button,
+.g-rank > button,
+.g-subject > button {
+  justify-self: end;
+}
+.g-grade:last-child,
+.g-rank:last-child,
+.g-subject:last-child {
+  padding-bottom: 0;
+}
+.g-unit > .between,
+.g-inset {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--soft);
+}
+.g-unit .g-subject:nth-child(2) {
+  border-top: 0;
+}
+.g-unit h3 small {
+  font-weight: 500;
+}
+.g-unit .g-subject > span {
+  font-size: 12px;
+}
+.g-more summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.g-more[open] summary {
+  margin-bottom: 14px;
+}
+.g-more button {
+  justify-self: start;
+}
+.g-simulator {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.g-simulator > .card {
+  scroll-margin: 100px;
+}
+.g-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.g-modes button {
+  font-size: 13px;
+}
+.g-hypothesis {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.g-range {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.g-range input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--blue);
+  cursor: pointer;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  box-shadow: none;
+  background: transparent;
+  border: none;
+}
+.g-results > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 70px 70px;
+  gap: 10px;
+  padding: 12px 0;
+  font-size: 13px;
+}
+.g-results > div:not(:first-child) {
+  border-top: 1px solid var(--line);
+}
+.g-results > div:first-child {
+  padding-top: 0;
+}
+.g-results > div:last-child {
+  padding-bottom: 0;
+  font-weight: 650;
+}
+.g-results > div > :not(:first-child) {
+  text-align: right;
+}
+.g-validation a {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.g-simulator .g-bar {
+  text-align: left;
+  padding: 6px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  height: auto;
+}
+.g-bar .g-track {
+  position: relative;
+  grid-column: 1/-1;
+  border-radius: 6px;
+  background: var(--line);
+  height: 7px;
+}
+.g-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+.g-track i {
+  height: 13px;
+  width: 2px;
+  position: absolute;
+  top: -3px;
+  background: var(--text);
+  opacity: 0.55;
+}
+
+@container (max-width: 790px) {
+  .g-simulator {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .g-grade,
+  .g-rank {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 44px;
+    gap: 8px;
+  }
+  .g-grade > div:first-child {
+    grid-column: 1/3;
+  }
+  .g-grade > button,
+  .g-rank > button {
+    grid-area: 1/4;
+  }
+  .g-rank > strong:first-child {
+    grid-column: 1/4;
+  }
+  .g-grade > span > small:first-child,
+  .g-rank > span > small:first-child {
+    display: block;
+  }
+  .g-grade > span,
+  .g-rank > span {
+    font-size: 13px;
+  }
+  .g-header {
+    display: none;
+  }
+}
+@container (max-width: 630px) {
+  .g-page .g-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 0;
+  }
+  .g-metrics > div {
+    padding-right: 8px;
+  }
+  .g-metrics > div:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .g-subject {
+    grid-template-columns: minmax(0, 1fr) 42px 44px;
+    gap: 5px;
+  }
+  .g-subject > b {
+    grid-area: 1/2;
+  }
+  .g-subject > button {
+    grid-area: 1/3;
+  }
+  .g-subject > span {
+    grid-area: 2/1/3/-1;
+  }
+  .g-plot {
+    height: 160px;
+  }
+  .g-page .g-filter {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .g-page .g-filter select {
+    width: 100%;
+  }
+  .g-grade,
+  .g-rank {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 44px;
+  }
+  .g-grade > span:nth-child(5),
+  .g-rank > span:nth-child(4) {
+    grid-column: 3/5;
+  }
+  .g-page :where(button, select, input) {
+    min-height: 44px;
+  }
+  .g-results > div {
+    grid-template-columns: minmax(0, 1fr) 54px 54px;
+  }
+}
+@container (max-width: 380px) {
+  .g-page .g-tools > .row {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .g-page .g-tools button {
+    flex: 1 1 124px;
+    padding-inline: 8px;
+  }
+  .g-page .g-tools .row,
+  .g-page .g-pair,
+  .g-page .tabs {
+    gap: 6px;
+  }
+  .g-page .tabs {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  .g-page .tabs button,
+  .g-modes button {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  .g-metrics > div {
+    padding-right: 3px;
+  }
+  .g-metrics b {
+    font-size: 18px;
+  }
+  .g-grade,
+  .g-rank {
+    gap: 5px;
+  }
+  .g-grade > b {
+    font-size: 14px;
+  }
+  .g-grade > span,
+  .g-rank > span {
+    font-size: 12px;
+  }
+  .g-page .g-filter {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .g-page .modal .g-pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .g-page .modal input:not([type='checkbox']) {
+    width: 100%;
+  }
+}
