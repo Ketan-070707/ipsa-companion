@@ -55,6 +55,8 @@ class Server(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
+    timeout = 10
+
     def log_message(self, *_):
         pass
 
@@ -101,13 +103,18 @@ class Handler(BaseHTTPRequestHandler):
     do_HEAD = do_GET
 
     def do_POST(self):
-        if not self.valid_host():
-            return self.respond({}, 403)
         try:
             n = int(self.headers.get("Content-Length", "0"))
-            if not 0 < n <= 2000000 or self.headers.get_content_type() != "application/json":
+            if not 0 < n <= 2000000:
                 return self.respond({}, 413)
-            data = json.loads(self.rfile.read(n))
+            # Consume a bounded request before closing its socket. Unread bytes
+            # can cause Windows to reset the connection instead of delivering 403.
+            raw = self.rfile.read(n)
+            if not self.valid_host():
+                return self.respond({}, 403)
+            if self.headers.get_content_type() != "application/json":
+                return self.respond({}, 413)
+            data = json.loads(raw)
             if not isinstance(data, dict):
                 raise ValueError()
             if self.path.startswith("/noor/"):
