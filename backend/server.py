@@ -35,6 +35,9 @@ def ollama(path, data=None):
 
 
 class Server(ThreadingHTTPServer):
+    # Several windows can install the offline asset cache concurrently.
+    request_queue_size = 128
+
     def __init__(self, port=PORT):
         super().__init__((HOST, port), Handler)
         self.authority = f"{HOST}:{self.server_port}"
