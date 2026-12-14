@@ -1,0 +1,7 @@
+# État du projet · 0.1.0
+
+La PWA et son serveur de bureau fonctionnent localement. Les écrans comprennent l’accueil, le calendrier, les tâches, les examens, les notes, le simulateur, les absences, les statistiques, l’assistant, les trajets, les imports, les alertes et les paramètres.
+
+Le moteur calcule les moyennes des évaluations, des matières et des UE avec des poids explicites. Le profil de référence reprend des pondérations publiées par un projet étudiant. Aucune hypothèse de jury n’est activée d’office.
+
+Les échanges avec l’école et entre appareils reposent sur les fichiers. Le connecteur Noor est disponible côté Companion. La détection d’intention Ollama est facultative. Les tests utilisent des clients locaux isolés et des données fictives. Voir [limites](KNOWN_BUGS.md).
