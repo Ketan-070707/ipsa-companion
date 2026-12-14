@@ -1,5 +1,14 @@
 import { test, expect } from '@playwright/test'
 test('récupération du dernier état de l’onglet sans écraser une révision plus récente', async ({ page }) => {
+  const violations: string[] = []
+  await page.exposeFunction('reportDirective', (name: string) => violations.push(name))
+  await page.addInitScript(() =>
+    document.addEventListener('securitypolicyviolation', (e) => {
+      void (
+        window as Window & typeof globalThis & { reportDirective: (name: string) => Promise<void> }
+      ).reportDirective(e.effectiveDirective)
+    }),
+  )
   const sample = (await import('../frontend/data')).demo()
   await page.goto('/mark.svg')
   const stage = (name: string) =>
@@ -14,6 +23,7 @@ test('récupération du dernier état de l’onglet sans écraser une révision 
   await stage('Périmé')
   await page.reload()
   await expect(page.getByText('Bonjour, Révision')).toBeVisible()
+  expect(violations).toEqual([])
 })
 for (const [width, height] of [
   [1440, 900],

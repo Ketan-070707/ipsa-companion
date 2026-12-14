@@ -3,6 +3,9 @@ import { z } from 'zod'
 import { validAttachment } from './lifeTools'
 import { widgets } from './data'
 import type { Data, Attachment } from './model'
+// Avoid Zod's dynamic Function probe under the app's strict script policy.
+z.config({ jitless: true })
+
 const str = z.string().max(8000),
   id = str.min(1),
   date = z.iso.date(),
