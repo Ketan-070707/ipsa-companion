@@ -224,7 +224,7 @@ function App({ initial }: { initial: Data }) {
       route = () => go(current()),
       guard = (e: BeforeUnloadEvent) => {
         if (pending.current) {
-          checkpointOnExit()
+          if (checkpointOnExit()) return
           e.preventDefault()
           e.returnValue = true
         }

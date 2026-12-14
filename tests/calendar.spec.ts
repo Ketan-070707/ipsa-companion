@@ -6,6 +6,7 @@ async function observe(page: Page) {
   const errors: string[] = []
   cdp.on('Runtime.exceptionThrown', () => errors.push('Unhandled exception'))
   cdp.on('Log.entryAdded', ({ entry }) => {
+    if (entry.level === 'error' && entry.source === 'security') errors.push(entry.text.slice(0, 130))
     if (entry.level === 'error')
       errors.push(
         'Browser error from ' + entry.source + ' ' + (entry.text.match(/net::\w+|\d{3} \(/)?.[0] ?? ''),

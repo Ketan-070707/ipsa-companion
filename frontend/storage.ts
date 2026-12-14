@@ -21,11 +21,13 @@ let staged: Data | undefined
 // A navigation can cancel an IndexedDB transaction. Keep a single emergency
 // checkpoint in this tab only, never a permanent second copy in localStorage.
 export function checkpointOnExit() {
-  if (!staged) return
+  if (!staged) return true
   try {
     sessionStorage.setItem(checkpoint, JSON.stringify({ rev, data: staged }))
+    return true
   } catch {
-    /* quota exceeded: the beforeunload prompt remains active */
+    // Only ask to delay navigation when the emergency copy did not fit.
+    return false
   }
 }
 export async function read() {
