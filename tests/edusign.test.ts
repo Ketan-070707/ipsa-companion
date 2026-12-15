@@ -1,6 +1,7 @@
 import { it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { empty } from '../frontend/data'
+import { localDate } from '../frontend/model'
 import { parseICS, preview } from '../frontend/imports'
 import { calendarUpdate } from '../frontend/Edusign'
 const raw = readFileSync('examples/planning.ics', 'utf8')
@@ -16,7 +17,8 @@ it('Synchronise une salle, un horaire et une annulation sans doublon ni perte de
   Object.assign(d, result.patch)
   expect(d.lessons).toHaveLength(3)
   expect(d.lessons[0].room).toBe('A102')
-  expect(d.lessons[0].start).toContain('09:15')
+  const expectedStart = new Date('2026-12-16T08:15:00Z')
+  expect(d.lessons[0].start).toBe(localDate(expectedStart) + 'T' + expectedStart.toTimeString().slice(0, 5))
   expect(d.lessons[1].cancelled).toBe(true)
   expect(d.lessons[2].room).toBe('X')
   expect(calendarUpdate(batch, d).changes).toHaveLength(0)
