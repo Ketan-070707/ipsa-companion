@@ -145,6 +145,19 @@ export function changes(old: Data, d: Data, now = Date.now()) {
     if (!d.muted.includes(page) && !d.notices.some((n) => n.id === id))
       additions.push({ id, title, detail, page, date: new Date(now).toISOString(), read: false })
   }
+  for (const key of ['grades', 'attendance', 'exams'] as const) {
+    const snapshot = d.auriga?.[key]
+    if (
+      snapshot &&
+      snapshot !== old.auriga?.[key] &&
+      JSON.stringify(snapshot.rows.slice(1)) !== JSON.stringify(old.auriga?.[key]?.rows.slice(1))
+    )
+      push(
+        key,
+        'Auriga · ' + { grades: 'Notes', attendance: 'Absences', exams: 'Partiels' }[key],
+        'Le relevé a changé.',
+      )
+  }
   const due = (
     stamp: string | undefined,
     minutes: number,

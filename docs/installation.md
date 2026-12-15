@@ -49,3 +49,13 @@ Une personne de confiance peut héberger les seuls fichiers statiques. Ne mets a
 1. Si tu veux garder une copie, exporte tes données avant de continuer. Pour les effacer volontairement, utilise **Paramètres → Effacer mes données** dans chaque espace concerné. Supprime aussi les exports privés devenus inutiles.
 2. Ferme les fenêtres et le serveur. Lance **Desinstaller_IPSA_Companion.bat**. Le programme te demande de taper `DESINSTALLER`. Il vérifie que les dossiers générés proviennent de son installation avant de les supprimer. Il retire le raccourci associé à cette copie lorsque c’est possible.
 3. Le code source et les données du navigateur restent en place. Tu peux ensuite retirer la PWA depuis le navigateur et supprimer le dossier du projet après en avoir vérifié le contenu. Pour enlever aussi le cache et le stockage local, efface les données du site dans le navigateur concerné.
+
+## Calendrier Edusign et clés IA sous Windows
+
+Après une mise à jour, fermer les onglets et la console du serveur (Ctrl+C), puis relancer Lancer.cmd. Configurer_IA.cmd permet de modifier les identifiants sans arrêter le serveur. Les changements prennent effet au prochain lancement. Si les fournisseurs utilisés sont bien sur leur offre gratuite, taper OUI, puis saisir l’identifiant de compte Cloudflare, le jeton Workers AI et la clé facultative de Groq. Entrée conserve les valeurs précédentes. Les clés sont rechargées par Lancer.cmd. Demarrer_IPSA_Companion.bat reste disponible sans IA distante.
+
+Le dossier %LOCALAPPDATA%\IPSA Companion contient les fichiers chiffrés tutor.dpapi et edusign.dpapi. Ils restent sur le même compte Windows, y compris après compilation ou désinstallation. Pour retirer un accès, fermer le serveur, supprimer uniquement le fichier concerné et révoquer les clés chez le fournisseur. Les sauvegardes du navigateur ne contiennent pas ces fichiers. Ne pas partager les jetons.
+
+Edusign nécessite un jeton configuré sur le profil Windows et un calendrier ICS déjà importé ayant au moins un cours commun. Ouvrir Imports pour consulter le statut, actualiser ou suspendre. Les requêtes automatiques ont lieu à l’ouverture puis environ toutes les 15 minutes quand la page est visible, et au retour en ligne. Un cache de 30 secondes évite les appels rapprochés. Si le flux est invalide, les cours existants sont conservés. Une disparition sans annulation explicite ne supprime pas le cours.
+
+Les identifiants Edusign peuvent changer entre deux lectures. Companion rapproche les créneaux par matière et horaire, puis les décalages uniques du même jour quand la salle ou la fin concorde. Un déplacement sur un autre jour sans identifiant stable peut nécessiter une correction manuelle.

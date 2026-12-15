@@ -32,6 +32,7 @@ const page = z.enum([
   'notifications',
   'settings',
 ])
+const snapshot = z.object({ date: time, rows: z.array(z.array(z.string().max(500)).max(32)).max(3001) })
 const schema = z.object({
   profile: z.object({
     name: str,
@@ -45,6 +46,8 @@ const schema = z.object({
     filter: flag.optional(),
   }),
   demo: flag,
+  moodleEnabled: flag.optional(),
+  auriga: z.object({ grades: snapshot, attendance: snapshot, exams: snapshot }).partial().optional(),
   dark: flag,
   native: flag,
   muted: z.array(page),

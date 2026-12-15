@@ -1,3 +1,5 @@
+import { Portals } from './Portals'
+import { Edusign } from './Edusign'
 import { createRoot } from 'react-dom/client'
 import {
   useEffect,
@@ -210,7 +212,7 @@ function App({ initial }: { initial: Data }) {
         }
       }
     }
-    if (alerts.length || Object.keys(patch).length) commit(d)
+    if (alerts.length || Object.keys(patch).length) return commit(d)
   }, [])
   useLayoutEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -416,6 +418,17 @@ function App({ initial }: { initial: Data }) {
             <p>Mise à jour prête. Ferme toutes les fenêtres de Companion puis rouvre l’application.</p>
           )}
           {page !== 'home' && <h1 className="pagetitle">{pages[page][0]}</h1>}
+          {!data.demo && location.origin === 'http://127.0.0.1:4174' && (
+            <>
+              <Portals key={'portals-' + generation} latest={latest} save={save} page={page} />
+              <Edusign
+                key={'edusign-' + generation}
+                latest={latest}
+                save={save}
+                visible={page === 'import'}
+              />
+            </>
+          )}
           <Suspense fallback={<p>Chargement…</p>}>{content}</Suspense>
           <Noor key={generation} {...props} flash={flash} />
         </main>

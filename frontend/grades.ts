@@ -264,7 +264,7 @@ export function progress(data: Book, semester: string) {
   return points
 }
 
-// Numeric curriculum reference only. Student script v1.2, Aéro 2 S1 2026–27.
+// Poids et ECTS vérifiés sur la fiche IPSA AERO 2 2026–2027, S1, p. 1. Libellés abrégés.
 // https://github.com/Ketan-070707/moyennes-auriga-ipsa (blob dd15c2698fa81c455660cd53ae81c2a954aece01)
 const curriculum: [string, number, [string, number][]][] = [
   [
@@ -327,4 +327,84 @@ export function preset(): Subject[] {
       excluded: weight === 0,
     })),
   )
+}
+
+export function examWeight(type: string) {
+  const k = type.toLowerCase().trim()
+  if (/^(partiel|par)\b/.test(k)) return 3
+  if (/^(ds|dst|devoir sur (table|surveill[eé])|devoir surveill[eé])\b/.test(k)) return 2
+  if (/^(tp|cc|travaux pratiques|contr[oô]le continu)\b/.test(k)) return 1
+  return undefined
+}
+export function aurigaGradeDate(raw: string | undefined) {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})(?=$|\s)/.exec(raw?.trim() ?? '')
+  if (!match) return undefined
+  const [, day, month, year] = match
+  const date = `${year}-${month}-${day}`
+  const parsed = new Date(date)
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date ? date : undefined
+}
+
+export const aurigaId = (r: string[]) => 'auriga:' + JSON.stringify([r[0], r[1], r[2], r[3], r[8]])
+export function matchSubject(r: string[]) {
+  const codes = [
+    'ma211',
+    'ma212',
+    'phv211',
+    'me213',
+    'me212',
+    'me211',
+    'phs213',
+    'phv212',
+    'el211',
+    'in211',
+    'ae211',
+    'gp211',
+    'phv213',
+    'gp212',
+    'sh211',
+    'mi211',
+    'sh212',
+    'la211',
+  ]
+  const norm = (s: string) =>
+    s
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+  const text = norm(r.slice(1, 3).join(' '))
+    .replace('aeronautiquei', 'aeronautique1')
+    .replace('pratiquedelaprogrammationenpython', 'programmationpython')
+  const hits = preset().filter((o, i) => text.includes(codes[i]) || text.includes(norm(o.subject)))
+  return hits.length === 1 ? hits[0] : undefined
+}
+export function updateLinkedGrades(data: Pick<Data, 'grades' | 'subjects'>, table: string[][]) {
+  const grades = [...data.grades]
+  if (!grades.some((g) => g.id.startsWith('auriga:') && g.semester === 'S1')) return grades
+  for (const r of table.slice(1)) {
+    const score = decimal(r[4] ?? ''),
+      id = aurigaId(r),
+      date = aurigaGradeDate(r[8])
+    if (!date || !isScore(score) || table.filter((x) => aurigaId(x) === id).length !== 1) continue
+    const i = grades.findIndex((g) => g.id === id)
+    if (i >= 0) {
+      grades[i] = { ...grades[i], score }
+      continue
+    }
+    const weight = examWeight(r[3] ?? '')
+    if (!weight || date < '2026-08-01' || date >= '2027-02-01') continue
+    const hit = matchSubject(r)
+    const s = data.subjects.find((o) => o.semester === 'S1' && o.subject === hit?.subject)
+    if (
+      !s ||
+      grades.some(
+        (g) =>
+          g.semester === 'S1' && g.subject === s.subject && g.date === date && examWeight(g.type) === weight,
+      )
+    )
+      continue
+    grades.push({ id, score, weight, date, type: r[3], ue: s.ue, subject: s.subject, semester: 'S1' })
+  }
+  return grades
 }

@@ -5,3 +5,5 @@ La PWA et son serveur de bureau fonctionnent localement. Les écrans comprennent
 Le moteur calcule les moyennes des évaluations, des matières et des UE avec des poids explicites. Le profil de référence reprend des pondérations publiées par un projet étudiant. Aucune hypothèse de jury n’est activée d’office.
 
 Les échanges avec l’école et entre appareils reposent sur les fichiers. Le connecteur Noor est disponible côté Companion. La détection d’intention Ollama est facultative. Les tests utilisent des clients locaux isolés et des données fictives. Voir [limites](KNOWN_BUGS.md).
+
+Edusign est pris en charge en lecture depuis le serveur Windows configuré. L’actualisation automatique nécessite une fenêtre visible et un espace personnel. Le tutorat distant optionnel utilise Lancer.cmd et des clés protégées par Windows.

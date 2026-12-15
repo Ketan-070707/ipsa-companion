@@ -26,6 +26,10 @@ import {
 } from 'recharts'
 import { localDate, uid, type Data, type Grade, type Props, type Subject } from './model'
 import {
+  examWeight,
+  matchSubject,
+  aurigaGradeDate,
+  aurigaId,
   checkRules,
   decimal,
   isScore,
@@ -210,6 +214,11 @@ function GradeEditor({ grade: g, data, save, semester, report, close }: EditProp
             <input
               name="type"
               list="grade-types"
+              onChange={(e) => {
+                const w = examWeight(e.target.value)
+                const field = e.target.form?.elements.namedItem('weight')
+                if (w && field instanceof HTMLInputElement) field.value = String(w)
+              }}
               required
               maxLength={80}
               defaultValue={g?.type ?? types[0]}
@@ -1088,6 +1097,16 @@ function Simulator(props: Section & { onRules: () => void }) {
     )
   return (
     <>
+      {valid && (
+        <>
+          <Overview report={after} semester={semester} projected />
+          <div className="card between">
+            <span>Avant simulation · {mark(report.average)} / 20</span>
+            <strong>Après · {mark(after.average)} / 20</strong>
+            <Change value={delta(after.average, report.average)} />
+          </div>
+        </>
+      )}
       <div className="g-simulator">
         <section ref={panel} className="card stack">
           <div className="between">
@@ -1185,6 +1204,20 @@ function Simulator(props: Section & { onRules: () => void }) {
                     />
                   </label>
                 </div>
+                {!retake && (
+                  <div className="row">
+                    {['Partiel', 'DS', 'TP / CC'].map((label) => (
+                      <button
+                        type="button"
+                        key={label}
+                        aria-pressed={decimal(h.weight) === examWeight(label)}
+                        onClick={() => edit(i, { weight: String(examWeight(label)) })}
+                      >
+                        {label} × {examWeight(label)}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="g-range">
                   <span>0</span>
                   <input
@@ -1416,6 +1449,185 @@ function Stats({ data, save, report, semester, openSubject, go }: Section) {
   )
 }
 
+function Review({ data, save }: Section) {
+  const [head, ...rows] = data.auriga?.grades?.rows ?? []
+  const [message, setMessage] = useState('')
+  if (!head || !rows.length) return null
+  const options = preset()
+  const key = aurigaId
+  return (
+    <details className="card stack">
+      <summary>Associer les notes Auriga au S1 · {rows.length} évaluations</summary>
+      <p>
+        Vérifie la matière et le barème sur 20. Renseigne uniquement les coefficients confirmés. Un champ vide
+        conserve le bulletin actuel.
+      </p>
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault()
+          const form = new FormData(e.currentTarget),
+            grades = [...data.grades],
+            subjects = [...data.subjects]
+          let count = 0
+          for (const [i, r] of rows.entries()) {
+            const raw = String(form.get('w' + i) ?? '').trim()
+            if (!raw) continue
+            const subject = options.find((o) => o.subject === form.get('s' + i))
+            const weight = decimal(raw),
+              score = decimal(r[4] ?? '')
+            const date = aurigaGradeDate(r[8])
+            if (!date) return setMessage('Date invalide à la ligne ' + (i + 1) + '. Corrige le tableau importé.')
+            if (!subject || !isWeight(weight) || !isScore(score))
+              return setMessage('Vérifie la ligne ' + (i + 1) + '.')
+            const id = key(r),
+              type = r[3] || r[2] || 'Évaluation'
+            const entry = {
+              id,
+              score,
+              weight,
+              date,
+              type,
+              subject: subject.subject,
+              semester: 'S1',
+              ue:
+                subjects.find((s) => s.semester === 'S1' && s.subject === subject.subject)?.ue ?? subject.ue,
+            }
+            if (
+              grades.some(
+                (g) =>
+                  g.id !== id &&
+                  g.semester === 'S1' &&
+                  g.subject === entry.subject &&
+                  g.date === date &&
+                  g.type === type,
+              ) ||
+              rows.filter((v) => key(v) === id).length > 1
+            )
+              return setMessage('Doublon possible à la ligne ' + (i + 1) + '. Vérifie le bulletin.')
+            const index = grades.findIndex((g) => g.id === id)
+            if (index < 0) grades.push(entry)
+            else grades[index] = entry
+            count++
+          }
+          if (!count) return setMessage('Indique au moins un coefficient.')
+          for (const o of options)
+            if (!subjects.some((s) => s.semester === 'S1' && s.subject === o.subject))
+              subjects.push({
+                ...o,
+                ects: subjects.find((s) => s.semester === 'S1' && s.ue === o.ue)?.ects ?? o.ects,
+              })
+          save({ grades, subjects })
+          setMessage(count + ' évaluations traitées · paramètres existants conservés.')
+        }}
+      >
+        {rows.map((r, i) => {
+          const guess = matchSubject(r)
+          const current = data.grades.find((g) => g.id === key(r))
+          return (
+            <div key={key(r) + i} className="fdp-row">
+              <strong>
+                {i + 1}. {r[2] || r[1]} · {r[4]}{' '}
+                <small>
+                  {r[3]} {r[8]}
+                </small>
+              </strong>
+              <select
+                name={'s' + i}
+                aria-label={'Matière Auriga ' + (i + 1)}
+                defaultValue={current?.subject ?? guess?.subject ?? ''}
+              >
+                <option value="">Choisir la matière</option>
+                {options.map((o) => (
+                  <option key={o.subject} value={o.subject}>
+                    {o.ue} · {o.subject}
+                  </option>
+                ))}
+              </select>
+              <input
+                aria-label={'Coefficient Auriga ' + (i + 1)}
+                name={'w' + i}
+                inputMode="decimal"
+                defaultValue={current?.weight ?? (guess ? examWeight(r[3] ?? '') : undefined)}
+                placeholder="Coeff."
+              />
+            </div>
+          )
+        })}
+        <button className="primary">Valider les coefficients et calculer</button>
+        <small role="status">{message}</small>
+      </form>
+    </details>
+  )
+}
+function Overview({
+  report,
+  semester,
+  projected = false,
+}: {
+  report: Report
+  semester: string
+  projected?: boolean
+}) {
+  return (
+    <section className="fdp">
+      <div className="between">
+        <div>
+          <small>
+            {semester} / {projected ? 'PROJECTION' : 'BULLETIN'}
+          </small>
+          <h2>{projected ? 'Moyenne simulée' : 'Moyenne provisoire'}</h2>
+        </div>
+        <b>
+          {mark(report.average)} <small>/ 20</small>
+        </b>
+      </div>
+      <div className="coefbar">
+        <span>Partiel × 3</span>
+        <span>DS × 2</span>
+        <span>TP / CC × 1</span>
+      </div>
+      <small>
+        Les UE sont pondérées par ECTS. Dans chaque UE, seuls les poids des matières déjà notées entrent dans
+        la moyenne.
+      </small>
+      <div className="ueCards">
+        {report.units.map((u) => {
+          const total = u.subjects.reduce((n, s) => n + (s.excluded ? 0 : s.weight), 0)
+          const pct = (w: number) =>
+            Number(((100 * w) / (total || 1)).toFixed(2)).toLocaleString('fr-FR') + ' %'
+          const covered = u.subjects.reduce(
+            (n, s) => n + (s.excluded || s.average === null ? 0 : s.weight),
+            0,
+          )
+          return (
+            <details key={u.ue} open>
+              <summary>
+                <div>
+                  <strong>{u.ue}</strong> · {u.ects} ECTS<small>{pct(covered)} du poids évalué</small>
+                </div>
+                <strong>{mark(u.average)}</strong>
+              </summary>
+              {u.subjects.map((s) => (
+                <div key={s.subject} className="subjectLine">
+                  <div>
+                    {s.subject}
+                    <small>
+                      {s.grades.map((g) => mark(g.score) + ' × ' + g.weight).join('  +  ') ||
+                        (s.excluded ? 'Hors moyenne' : 'En attente')}
+                    </small>
+                  </div>
+                  <span>{pct(s.excluded ? 0 : s.weight)}</span>
+                  <strong>{mark(s.average)}</strong>
+                </div>
+              ))}
+            </details>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
 function Curriculum({ data, save, semester }: Pick<Section, 'data' | 'save' | 'semester'>) {
   if (semester !== 'S1') return null
   const available = preset().filter(
@@ -1440,15 +1652,12 @@ function Curriculum({ data, save, semester }: Pick<Section, 'data' | 'save' | 's
   }
   return (
     <details className="card g-more">
-      <summary>Profil facultatif · Aéro 2 S1 · 2026–2027</summary>
+      <summary>Grille IPSA · Aéro 2 S1 · 2026–2027</summary>
       <div className="stack">
         <small>
-          Pondérations de la{' '}
-          <a href="https://github.com/Ketan-070707/moyennes-auriga-ipsa" target="_blank" rel="noreferrer">
-            maquette étudiante v1.2
-          </a>
-          . Vérifie les données avec ton règlement. Les noms et les poids restent modifiables. Les suggestions
-          du script pour les épreuves sont 3 pour un partiel, 2 pour un DS et 1 pour un TP.
+          Fiche IPSA Aéro 2 · promo 2030 · S1 2026–2027. 18 matières, 5 UE, 30 ECTS. Voltaire exclu, bonus de
+          langue non appliqué. Les durées DS et partiel ne fixent pas les coefficients des épreuves. La
+          moyenne par ECTS est une estimation.
         </small>
         {available.length ? (
           <button onClick={apply}>Ajouter les {available.length} matières manquantes</button>
@@ -1533,6 +1742,13 @@ export default function GradesPage(props: Props) {
           )}
         </div>
       </div>
+      {page === 'grades' && <Overview report={report} semester={semester} />}
+      {page !== 'stats' && semester === 'S1' && (
+        <>
+          <Review {...section} />
+          <Curriculum {...section} />
+        </>
+      )}
       {report.rejected > 0 && (
         <div className="g-error" role="alert">
           {report.rejected} ligne(s) invalide(s) exclue(s) de la moyenne.
@@ -1552,7 +1768,7 @@ export default function GradesPage(props: Props) {
           onRules={() => setDialog({ kind: 'rules' })}
         />
       )}
-      {page === 'grades' && <Curriculum {...section} />}
+
       {editor?.kind === 'grade' && <GradeEditor {...edit} grade={editor.grade} />}
       {editor?.kind === 'subject' && <SubjectEditor {...edit} subject={editor.subject} />}
       {editor?.kind === 'rules' && <RuleEditor {...edit} />}

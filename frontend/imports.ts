@@ -180,7 +180,7 @@ function offsetTime(time: Stamp, zone: string) {
   }
   throw new Invalid('Heure inexistante dans ce fuseau')
 }
-function timestamp(event: Event, time: Stamp, property: string) {
+export function timestamp(event: Event, time: Stamp, property: string) {
   check(time && !time.isDate, 'Un horaire de début et de fin est nécessaire')
   const prop = event.component.getFirstProperty(property) ?? event.component.getFirstProperty('dtstart')
   const zone = String(prop?.getParameter('tzid') ?? '')
@@ -399,9 +399,57 @@ export function withHistory(data: Pick<Data, 'history'>, source: string, changes
   return [{ date: new Date().toISOString(), source, changes }, ...(data.history ?? [])].slice(0, 100)
 }
 
+// Edusign issues fresh random UIDs on every export. Reserve stable IDs first,
+// then match only unambiguous pairs from this provider. Never match a manual entry.
+export function reconcileEdusign(batch: Batch, existing: Lesson[]): Batch {
+  if (batch.source !== 'ICS') return batch
+  const fromFeed = (lesson: Lesson) => /^ics:\["[^"]+@edusign\.app",""\]$/i.test(lesson.id)
+  const incoming = batch.rows.flatMap((r) => (r.kind === 'lessons' && fromFeed(r.value) ? [r.value] : []))
+  if (!incoming.length) return batch
+  const known = new Set(existing.map((l) => l.id))
+  const reserved = new Set(incoming.map((l) => l.id))
+  const old = existing.filter((l) => fromFeed(l) && !reserved.has(l.id))
+  const fresh = incoming.filter((l) => !known.has(l.id))
+  const remap = new Map<string, string>()
+  const subject = (l: Lesson) => l.subject.trim().toLowerCase().replace(/\s+/g, ' ')
+  function pair(key: (l: Lesson) => string, allow: (a: Lesson, b: Lesson) => boolean = () => true) {
+    function unique(values: Lesson[]) {
+      const byKey = new Map<string, Lesson | null>()
+      for (const l of values) {
+        const k = key(l)
+        byKey.set(k, byKey.has(k) ? null : l)
+      }
+      return byKey
+    }
+    const before = unique(old.filter((l) => !reserved.has(l.id)))
+    const after = unique(fresh.filter((l) => !remap.has(l.id)))
+    for (const [k, b] of after) {
+      const a = before.get(k)
+      if (!a || !b || !allow(a, b)) continue
+      reserved.add(a.id)
+      remap.set(b.id, a.id)
+    }
+  }
+  pair((l) => JSON.stringify([subject(l), l.start, l.end, l.room]))
+  pair((l) => JSON.stringify([subject(l), l.start]))
+  pair(
+    (l) => JSON.stringify([subject(l), l.start.slice(0, 10)]),
+    (a, b) => !a.cancelled && (a.room === b.room || a.end === b.end),
+  )
+  return {
+    ...batch,
+    rows: batch.rows.map((row) =>
+      row.kind === 'lessons' && remap.has(row.value.id)
+        ? { ...row, value: { ...row.value, id: remap.get(row.value.id)! } }
+        : row,
+    ),
+  }
+}
+
 /** Recomputed against current state immediately before approval, never mutates
  * input. An import describes a subset; a missing course does not cancel it. */
 export function preview(batch: Batch, data: Local) {
+  batch = reconcileEdusign(batch, data.lessons)
   const issues = [...batch.issues],
     changes: Change[] = []
   const lessons = new Map(data.lessons.map((e) => [e.id, e]))

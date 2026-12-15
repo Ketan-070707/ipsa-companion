@@ -95,6 +95,8 @@ export type Profile = {
 }
 export type Data = {
   demo: boolean
+  moodleEnabled?: boolean
+  auriga?: Partial<Record<'grades' | 'attendance' | 'exams', { date: string; rows: string[][] }>>
   profile: Profile
   grades: Grade[]
   subjects: Subject[]

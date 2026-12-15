@@ -45,7 +45,7 @@ export function HistoryPanel({ data }: { data: Data }) {
   )
 }
 
-function workerBatch(text: string, source: string, signal: AbortSignal) {
+export function workerBatch(text: string, source: string, signal: AbortSignal) {
   return new Promise<Batch>((resolve, reject) => {
     const worker = new Worker(new URL('./importsWorker.ts', import.meta.url), { type: 'module' })
     function cleanup() {
@@ -148,7 +148,7 @@ export function ImportPanel({ data, save, go }: Props) {
         </div>
         <p className="muted">
           Choisis un export que tu es autorisé à consulter. Tu pourras vérifier les changements avant de les
-          enregistrer. Aucun compte Auriga n’est connecté.
+          enregistrer.
         </p>
         <div
           className="cal-drop"

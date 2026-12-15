@@ -37,6 +37,41 @@ class LocalServer(TestCase):
         conn.close()
         return response.status, json.loads(payload)
 
+    @patch("backend.server.HTTPSConnection")
+    def test_online_tutor(self, conn):
+        self.assertEqual(self.call("/tutor", {"question": "test"})[0], 403)
+        header = {"Origin": self.server.origin}
+        self.assertIn("inactive", self.call("/tutor", {"question": "test"}, **header)[1]["text"])
+        conn.assert_not_called()
+        self.server.providers = [("Cloudflare", "first.invalid", "/", "model", "secret1"),
+                                 ("Groq", "second.invalid", "/", "model", "secret2")]
+        try:
+            from unittest.mock import Mock
+            limited = Mock(status=429)
+            ok = Mock(status=200)
+            ok.read.return_value = b'{"choices":[{"message":{"content":"exemple"}}]}'
+            conn.return_value.getresponse.side_effect = [ok, limited, ok, limited, limited]
+            for expected in ["Cloudflare · exemple", "Groq · exemple", "Groq · Quota"]:
+                response = self.call("/tutor", {"question": "test", "grades": "private"}, **header)
+                self.assertIn(expected, response[1]["text"])
+            self.assertEqual(conn.call_count, 5)
+            self.assertNotIn("private", str(conn.return_value.request.call_args_list))
+        finally:
+            self.server.providers = []
+
+    @patch("backend.server.edusign_feed", return_value="calendar")
+    def test_edusign(self, feed):
+        headers = {"Origin": self.server.origin, "Sec-Fetch-Site": "same-origin"}
+        self.assertEqual(self.call("/edusign", {})[0], 403)
+        self.assertEqual(self.call("/edusign", {"url":"foreign"}, **headers)[0], 403)
+        feed.assert_not_called()
+        for _ in range(2):
+            self.assertEqual(self.call("/edusign", {}, **headers), (200, {"ics":"calendar"}))
+        feed.assert_called_once()
+        self.server.calendar_until = 0
+        feed.side_effect = ValueError("private")
+        self.assertEqual(self.call("/edusign", {}, **headers), (200, {"error":"unavailable"}))
+
     def test_denials(self):
         self.assertEqual(self.call("/noor/tasks")[0], 401)
         self.assertEqual(self.call("/bridge", {})[0], 403)

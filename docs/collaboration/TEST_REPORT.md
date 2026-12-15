@@ -19,3 +19,35 @@ Les contrôles ont révélé un éditeur de trajet inaccessible, une course au d
 **Mesures indicatives.** Un chargement local de production avec scripts/screens.mjs a donné un premier affichage à 236 ms et un premier contenu à 520 ms. Après navigation dans les modules, Performance.getMetrics indiquait 16,35 Mo de tas JavaScript utilisé. Il s’agit d’un échantillon de test automatisé, pas de la mémoire totale de Chrome ni d’une garantie de performance.
 
 Les captures utilisent un horaire fixe pour rendre le résultat reproductible. Les tailles mobiles sont émulées. Aucun test de matériel iOS ou Android, de livraison native en arrière-plan, de serveur Ollama réel, de client Noor externe ou d’accès authentifié au portail scolaire. Le statut GitHub Actions se consulte sur le commit distant.
+
+Tutorat en ligne · 43 tests Vitest, 10 tests Python et compilation réussis. Chrome 390 et 1440 px, 2 tests de révision et 1 de l’assistant local réussis. Fournisseurs simulés, comptes réels non testés.
+
+Edusign et clés persistantes · Compilation réussie, 45 tests Vitest, 12 tests Python et deux tests Playwright sur calendriers fictifs (390 et 1440 px). Vérifications de la fusion, des annulations, de la pause après rechargement, des mises à jour sans doublon et de la reprise des secrets DPAPI sur le même profil. Pas de test sur téléphone physique.
+
+Régression des identifiants Edusign variables couverte. Tests calendrier et synchronisation réussis sur Chrome.
+
+## Portails scolaires · 15 décembre 2026
+
+npm test 45 réussis, unittest 12 réussis, build réussi. Playwright tests/portals.spec.ts 3 réussis en Chrome aux largeurs 320, 390 et 1440 sur données fictives. Couverture Moodle et notes, hors absences et partiels.
+
+Auriga · Formats absences et partiels PAR vérifiés. Pagination locale par dix. Tests Playwright sur données fictives aux largeurs 320, 390 et 1440 réussis. Import manuel du tableau complet requis pour chaque mise à jour.
+
+## Extension Auriga
+
+45 tests Vitest, 12 unittest et trois largeurs Playwright validés. node tests/auriga-extension.mjs utilise Chromium et un portail fictif local pour vérifier activation, deuxième lecture et pause. Installation personnelle, cycle de 15 minutes et redémarrage réel restent à valider.
+
+AurigaChrome 1.0.1 · tests/auriga-extension.mjs reproduit le blocage de la version précédente sur une liste virtualisée fictive. Deux cycles avec pagination et changement de note puis pause passés aux largeurs 1440 et 390. Contrôle réel en arrière-plan à confirmer après rechargement.
+
+AurigaChrome 1.0.1 rechargée dans Chrome. Lecture réelle en arrière-plan des trois rubriques et persistance après rechargement confirmées. Deux fenêtres visibles peuvent provoquer un conflit de révision. Contrôle du délai réel de 15 minutes et du redémarrage de Chrome non effectué.
+
+## Bulletin et révisions
+
+Build et 45 tests Vitest réussis. Playwright fdp.spec.ts, portals.spec.ts et grades.spec.ts · 10 réussis à 320, 390 et 1440 px. Calcul témoin 12,92. PDF synthétique et service IA simulé.
+
+## Coefficients et bulletin
+
+46 tests unitaires réussis et 10 parcours Chrome réussis après correction de la valeur attendue pour le deuxième DS. Contrôle du total de 100 % des cinq UE.
+
+## Reprise locale · Dates des notes Auriga
+
+47 tests Vitest, 12 tests Python et compilation réussis. Chrome : 7 scénarios bulletin/simulateur/tutorat fictif, puis 3 scénarios portails, réussis. Les variantes à 320, 390 et 1440 px couvrent le rejet du 31/11, la correction du tableau et le calcul attendu 12,92. Le test unitaire a reproduit la date 2026-11-31 avant correction. Tests sur une compilation isolée, sans sessions scolaires ni fournisseur d’IA réel. Pas de test sur iPhone physique, ni d’activation de cette compilation dans l’application utilisée.
