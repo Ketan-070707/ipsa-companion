@@ -35,3 +35,11 @@ Coefficients fournis par utilisateur · partiel 3, DS et devoir sur table 2, TP 
 ## Dates des notes Auriga
 
 L’association manuelle et la mise à jour des notes liées vérifient la date du calendrier avant d’écrire dans le bulletin. Un 31 novembre est refusé ; un horaire après la date reste accepté. L’import de la copie brute ne change pas. La fenêtre S1 existante reste inchangée pour l’ajout automatique.
+
+## Partiels dans le planning · 17 décembre 2026
+
+Les horaires proviennent de la saisie, du calendrier ICS ou de la copie locale du tableau Auriga. Quand la colonne de type d’activité est présente, seul le code `PAR` désigne une épreuve. L’application exige une matière, une date complète et une heure de début avec fin explicite ou durée. Les heures sont locales. Une fin explicite prime sur la durée. Les informations incomplètes ou contradictoires sont signalées et ne produisent aucun créneau fictif.
+
+Le planning regroupe les salles d’une même épreuve et rapproche les examens locaux et Auriga de même matière, horaire et état d’annulation lorsque groupe et campus sont compatibles. Le calendrier exporté en ICS inclut les épreuves reconnues. Les sauvegardes JSON conservent la copie brute et les préparations séparément pour éviter de figer les horaires importés.
+
+Les préparations sont rattachées à l’identifiant fourni par Auriga. En son absence, le rapprochement repose sur la matière, le début, le groupe et le campus. Un changement de salle conserve alors les révisions. Si l’heure de début change sans identifiant stable, la nouvelle épreuve est traitée séparément. Aucun coefficient scolaire n’est déduit d’une durée ou d’une ligne de calendrier.

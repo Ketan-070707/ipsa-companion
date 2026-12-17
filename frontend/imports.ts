@@ -194,8 +194,12 @@ function eventValue(event: Event, id: string, start: Stamp, end: Stamp, cancelle
     String(event.component.getFirstPropertyValue('x-companion-' + key) ?? '')
       .trim()
       .slice(0, 160)
-  const kind = read('type') || subject.match(/\b(examen|partiel|exam|TD|TP|CM|kh[oô]lle)\b/i)?.[0] || ''
-  const type = /^(partiel|exam)$/i.test(kind)
+  const kind =
+    read('type') ||
+    subject.match(/\b(examens?|partiels?|exam)\b/i)?.[0] ||
+    subject.match(/\b(TD|TP|CM|kh[oô]lle)\b/i)?.[0] ||
+    ''
+  const type = /^(partiels?|examens?|exam|PAR)$/i.test(kind)
     ? 'Examen'
     : (lessonTypes.find((t) => tidy(t) === tidy(kind)) ?? 'Cours')
   const value: Lesson = {

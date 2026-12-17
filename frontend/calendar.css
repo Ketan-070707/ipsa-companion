@@ -193,7 +193,7 @@
   margin-top: 3px;
   font-weight: 450;
 }
-.cal-day .cal-lesson span:last-child {
+.cal-day .cal-lesson > span:last-child {
   display: flex;
   gap: 5px;
   align-items: center;
@@ -262,28 +262,95 @@
 .cal-month em {
   display: none;
 }
-.cal-exams {
+
+.calendar {
+  --exam-accent: #ba315d;
+}
+.dark .calendar {
+  --exam-accent: #ff96b4;
+}
+.cal-count,
+.cal-next strong,
+.cal-next svg {
+  color: var(--exam-accent);
+  font-weight: 650;
+}
+.cal-next {
   display: grid;
-  gap: 18px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
-  align-items: start;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 10px;
+  padding: 12px 15px;
+  text-align: left;
+  background: color-mix(in srgb, var(--exam-accent) 6%, var(--card));
+  border-color: color-mix(in srgb, var(--exam-accent) 20%, var(--card));
 }
-.cal-exam {
-  border-top: 3px solid var(--accent);
+.cal-next span:last-of-type {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
-.cal-exam h2 {
-  margin: 0 0 8px;
+.cal-next:hover {
+  background: color-mix(in srgb, var(--exam-accent) 11%, var(--card));
 }
-.cal-exam .cal-stack {
-  gap: 9px;
+.cal-tag,
+.cal-week .is-exam:not(.is-cancelled) b {
+  color: var(--exam-accent);
+  font-weight: 750;
 }
-.cal-exam progress {
+.cal-day .cal-lesson .cal-tag,
+.cal-tag {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  font-size: 11px;
+  padding: 3px 7px;
+  background: var(--exam-accent);
+  color: white;
+  border-radius: 6px;
+  margin-right: 4px;
+  letter-spacing: 0.02em;
+  vertical-align: 1px;
+}
+.dark .cal-day .cal-lesson .cal-tag,
+.dark .cal-tag {
+  color: #261223;
+}
+.cal-week .cal-date.has-exam b,
+.cal-month button.has-exam b {
+  position: relative;
+}
+.has-exam b::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: -2px;
+  width: 7px;
+  height: 7px;
+  background: var(--exam-accent);
+  border: 2px solid var(--card);
+  border-radius: 50%;
+}
+.cal-month .has-exam em {
+  color: var(--exam-accent);
+}
+.cal-many {
+  display: grid;
   width: 100%;
-  accent-color: var(--accent);
-  height: 10px;
+  font-size: 12px;
+  margin-top: 12px;
+  padding: 8px 4px;
+  justify-items: center;
 }
-.cal-exam a {
-  color: var(--blue);
+.cal-lesson:focus {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  scroll-margin-block: 96px;
+}
+.exam-source {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  background: var(--bg);
+  border-radius: 10px;
 }
 .calendar label.cal-check {
   display: flex;
@@ -411,6 +478,21 @@
   }
 }
 @container planning (max-width:600px) {
+  .cal-next {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 6px;
+    padding: 10px;
+  }
+  .cal-next span {
+    grid-column: 1;
+  }
+  .cal-next svg:first-child {
+    display: none;
+  }
+  .cal-next svg:last-child {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
   .cal-actions > .row {
     width: 100%;
   }

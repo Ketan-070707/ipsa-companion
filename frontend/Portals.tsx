@@ -3,6 +3,7 @@ import { updateLinkedGrades } from './grades'
 import ICAL from 'ical.js'
 import Papa from 'papaparse'
 import { timestamp } from './imports'
+import { examSnapshot } from './examSchedule'
 import type { Data, Page, Task } from './model'
 
 export function mergeMoodle(ics: string, previous: Task[]) {
@@ -56,19 +57,25 @@ function readTable(text: string): [Section, string[][]] | null {
   if (!kept.length || kept.length > 32 || body.some((r) => kept.some((i) => r[i] === undefined))) return null
   const rows = [header, ...body].map((r) => kept.map((i) => r[i]))
   if (rows.some((r) => r.some((c) => c.length > 500) || !r.some(Boolean))) return null
-  const h = rows[0].join(' ').toLowerCase()
+  const keys = rows[0].map((c) =>
+    c
+      .toLowerCase()
+      .replaceAll('’', "'")
+      .normalize('NFD')
+      .replace(/\p{Diacritic}/gu, ''),
+  )
+  const h = keys.join(' ')
+  const code = keys.indexOf("type d'activite.code")
   const section =
     h.includes('mes notes') && h.includes('evaluation')
       ? 'grades'
       : /absence|justifi/.test(h)
         ? 'attendance'
-        : (/partiel|examen|épreuve/.test(h) && /date|début/.test(h)) ||
-            (["type d'activité.code", 'début', 'fin', 'unité pédagogique'].every((c) =>
-              rows[0].some((v) => v.toLowerCase() === c),
-            ) &&
-              body.every(
-                (r) => r[header.findIndex((v) => v.toLowerCase() === "type d'activité.code")] === 'PAR',
-              ))
+        : (/partiel|examen|epreuve/.test(h) && /date|debut/.test(h)) ||
+            (code >= 0 &&
+              /date|debut/.test(h) &&
+              /fin|duree|horaires?/.test(h) &&
+              rows.slice(1).every((r) => r[code] === 'PAR'))
           ? 'exams'
           : null
   return section ? [section, rows] : null
@@ -233,7 +240,7 @@ export function Portals({
   const preview = readTable(input)
   const imports = page === 'import'
   const sections = (Object.keys(labels) as Section[]).filter(
-    (k) => imports || (page === k && latest.current.auriga?.[k]),
+    (k) => imports || (page === k && k !== 'exams' && latest.current.auriga?.[k]),
   )
   if (!sections.length) return null
   return (
@@ -257,6 +264,12 @@ export function Portals({
       <section className="card stack" style={{ marginBottom: 16, overflowWrap: 'anywhere' }}>
         <h2>Auriga</h2>
         <p>Copie locale. Les notes reconnues du S1 sont actualisées après la première association.</p>
+        {imports && (
+          <p>
+            Les partiels datés sont intégrés au planning dès l’import.{' '}
+            <a href="#exams">Ouvrir les partiels</a>
+          </p>
+        )}
         {imports &&
           (!extension ? (
             <p>
@@ -292,6 +305,7 @@ export function Portals({
           const snapshot = latest.current.auriga?.[k]
           if (!snapshot) return <span key={k}>{labels[k]} · En attente</span>
           const [header, ...rows] = snapshot.rows
+          const result = k === 'exams' ? examSnapshot(snapshot.rows) : undefined
           const start = offset[k] < rows.length ? offset[k] : 0
           const move = (n: number) => setOffset((o) => ({ ...o, [k]: n }))
           return (
@@ -299,6 +313,17 @@ export function Portals({
               <summary>
                 {labels[k]} · {rows.length} lignes · {new Date(snapshot.date).toLocaleString('fr-FR')}
               </summary>
+              {result && (
+                <p>
+                  {result.exams.length} épreuve{result.exams.length > 1 ? 's' : ''} avec horaire
+                  {result.rejected > 0 &&
+                    ' · ' +
+                      result.rejected +
+                      ' ligne' +
+                      (result.rejected > 1 ? 's' : '') +
+                      ' à vérifier (matière, date, début et fin ou durée)'}
+                </p>
+              )}
               {rows.length > 10 && (
                 <div className="row">
                   <button disabled={!start} onClick={() => move(start - 10)}>

@@ -7,3 +7,5 @@ Le moteur calcule les moyennes des évaluations, des matières et des UE avec de
 Les échanges avec l’école et entre appareils reposent sur les fichiers. Le connecteur Noor est disponible côté Companion. La détection d’intention Ollama est facultative. Les tests utilisent des clients locaux isolés et des données fictives. Voir [limites](KNOWN_BUGS.md).
 
 Edusign est pris en charge en lecture depuis le serveur Windows configuré. L’actualisation automatique nécessite une fenêtre visible et un espace personnel. Le tutorat distant optionnel utilise Lancer.cmd et des clés protégées par Windows.
+
+La page Partiels présente les épreuves à venir et l’historique, avec recherche et fiche de révision. Les partiels saisis, importés par ICS ou reconnus dans le relevé Auriga local apparaissent dans le planning. La semaine en cours permet de rejoindre la prochaine épreuve. Les lignes sans créneau fiable restent consultables dans Imports.

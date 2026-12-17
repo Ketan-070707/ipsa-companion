@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import {
-  AlarmClock,
   BookOpen,
   CalendarDays,
   Check,
@@ -10,7 +9,6 @@ import {
   Download,
   FileUp,
   MapPin,
-  Pencil,
   Plus,
   Search,
   Trash2,
@@ -32,6 +30,8 @@ import {
   startWeek,
 } from './calendarTime'
 import './calendar.css'
+import Exams, { preparation } from './Exams'
+import { examSnapshot, fromAuriga, saveExamPlan } from './examSchedule'
 
 type View = 'Jour' | 'Semaine' | 'Mois' | 'Liste'
 type Edit = (lesson: Lesson) => void
@@ -40,7 +40,7 @@ const longDate = (date: string) =>
 const title = (l: Lesson) =>
   [
     l.subject,
-    l.type,
+    l.type === 'Examen' ? 'Partiel · Examen' : l.type,
     clock(l),
     duration(minutes(l)),
     l.room,
@@ -65,7 +65,13 @@ const blank = (data: Data, day: string, exam: boolean): Lesson => ({
 const colors = ['#3467e7', '#128578', '#ac631b', '#8653d9', '#c94b71', '#127999', '#5d7928', '#b8542e']
 function accent(l: Lesson) {
   const n = Array.from(l.subject).reduce((a, c) => Math.imul(a, 31) + c.charCodeAt(0), 0)
-  return { '--accent': l.cancelled ? 'var(--muted)' : colors[Math.abs(n) % colors.length] } as CSSProperties
+  return {
+    '--accent': l.cancelled
+      ? 'var(--muted)'
+      : l.type === 'Examen'
+        ? 'var(--exam-accent)'
+        : colors[Math.abs(n) % colors.length],
+  } as CSSProperties
 }
 function validLink(value: string) {
   try {
@@ -106,6 +112,7 @@ function Editor({
     setItem({ ...item, ...changes })
   }
   const exam = item.type === 'Examen'
+  const imported = fromAuriga(item)
   const day = item.start.slice(0, 10)
   const suggestions = [...new Set([...data.subjects, ...data.grades, ...data.lessons].map((i) => i.subject))]
   function commit() {
@@ -163,99 +170,112 @@ function Editor({
       >
         <div className="between">
           <h2 id="lesson-title">
-            {remove ? 'Modifier' : 'Ajouter'} {exam ? 'un partiel' : 'un cours'}
+            {remove || imported ? 'Modifier' : 'Ajouter'} {exam ? 'un partiel' : 'un cours'}
           </h2>
           <button type="button" className="icon ghost" onClick={close} aria-label="Fermer">
             <X size={18} />
           </button>
         </div>
-        <label>
-          Matière
-          <input
-            autoFocus
-            required
-            maxLength={160}
-            list="cal-subjects"
-            value={item.subject}
-            onChange={(e) => patch({ subject: e.target.value })}
-          />
-        </label>
-        <datalist id="cal-subjects">
-          {suggestions.map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </datalist>
-        <div className="cal-fields">
-          <label>
-            Type
-            <select
-              value={item.type}
-              onChange={(e) => {
-                const type = e.target.value
-                patch({
-                  type,
-                  group: type === 'TP' ? data.profile.tp : type === 'TD' ? data.profile.td : item.group,
-                })
-              }}
-            >
-              {[...new Set([...lessonTypes, item.type])].map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Date
-            <input
-              type="date"
-              min="1900-01-01"
-              max="2200-12-31"
-              required
-              value={day}
-              onChange={(e) => {
-                if (e.target.value)
-                  patch({
-                    start: e.target.value + item.start.slice(10),
-                    end: e.target.value + item.end.slice(10),
-                  })
-              }}
-            />
-          </label>
-          <label>
-            Début
-            <input
-              type="time"
-              required
-              value={item.start.slice(11)}
-              onChange={(e) => patch({ start: day + 'T' + e.target.value })}
-            />
-          </label>
-          <label>
-            Fin
-            <input
-              type="time"
-              required
-              value={item.end.slice(11)}
-              onChange={(e) => patch({ end: day + 'T' + e.target.value })}
-            />
-          </label>
-          {(
-            [
-              ['room', 'Salle'],
-              ['teacher', 'Enseignant'],
-              ['group', 'Groupe'],
-              ['campus', 'Campus'],
-            ] as const
-          ).map(([field, label]) => (
-            <label key={field}>
-              {label}
+        {imported ? (
+          <div className="exam-source">
+            <strong>{item.subject}</strong>
+            <div>{[longDate(day), clock(item), item.room].filter(Boolean).join(' · ')}</div>
+            <small>
+              Les horaires et les salles viennent d’Auriga. Tu peux personnaliser tes révisions et ton rappel
+              ici.
+            </small>
+          </div>
+        ) : (
+          <>
+            <label>
+              Matière
               <input
+                autoFocus
+                required
                 maxLength={160}
-                value={item[field]}
-                onChange={(e) => patch({ [field]: e.target.value })}
+                list="cal-subjects"
+                value={item.subject}
+                onChange={(e) => patch({ subject: e.target.value })}
               />
             </label>
-          ))}
-        </div>
+            <datalist id="cal-subjects">
+              {suggestions.map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </datalist>
+            <div className="cal-fields">
+              <label>
+                Type
+                <select
+                  value={item.type}
+                  onChange={(e) => {
+                    const type = e.target.value
+                    patch({
+                      type,
+                      group: type === 'TP' ? data.profile.tp : type === 'TD' ? data.profile.td : item.group,
+                    })
+                  }}
+                >
+                  {[...new Set([...lessonTypes, item.type])].map((t) => (
+                    <option key={t}>{t}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Date
+                <input
+                  type="date"
+                  min="1900-01-01"
+                  max="2200-12-31"
+                  required
+                  value={day}
+                  onChange={(e) => {
+                    if (e.target.value)
+                      patch({
+                        start: e.target.value + item.start.slice(10),
+                        end: e.target.value + item.end.slice(10),
+                      })
+                  }}
+                />
+              </label>
+              <label>
+                Début
+                <input
+                  type="time"
+                  required
+                  value={item.start.slice(11)}
+                  onChange={(e) => patch({ start: day + 'T' + e.target.value })}
+                />
+              </label>
+              <label>
+                Fin
+                <input
+                  type="time"
+                  required
+                  value={item.end.slice(11)}
+                  onChange={(e) => patch({ end: day + 'T' + e.target.value })}
+                />
+              </label>
+              {(
+                [
+                  ['room', 'Salle'],
+                  ['teacher', 'Enseignant'],
+                  ['group', 'Groupe'],
+                  ['campus', 'Campus'],
+                ] as const
+              ).map(([field, label]) => (
+                <label key={field}>
+                  {label}
+                  <input
+                    maxLength={160}
+                    value={item[field]}
+                    onChange={(e) => patch({ [field]: e.target.value })}
+                  />
+                </label>
+              ))}
+            </div>
+          </>
+        )}
         <label>
           Rappel avant le début (minutes)
           <input
@@ -281,13 +301,13 @@ function Editor({
                 />
               </label>
               <label>
-                Préparation · {item.preparation ?? 0} %
+                Préparation · {preparation(item) ?? 0} %
                 <input
                   type="range"
                   min={0}
                   max={100}
                   step={1}
-                  value={item.preparation ?? 0}
+                  value={preparation(item) ?? 0}
                   onChange={(e) => patch({ preparation: Number(e.target.value) })}
                 />
               </label>
@@ -329,14 +349,16 @@ function Editor({
             </label>
           </>
         )}
-        <label className="cal-check">
-          <input
-            type="checkbox"
-            checked={!!item.cancelled}
-            onChange={(e) => patch({ cancelled: e.target.checked })}
-          />{' '}
-          {exam ? 'Partiel annulé' : 'Cours annulé'}
-        </label>
+        {!imported && (
+          <label className="cal-check">
+            <input
+              type="checkbox"
+              checked={!!item.cancelled}
+              onChange={(e) => patch({ cancelled: e.target.checked })}
+            />{' '}
+            {exam ? 'Partiel annulé' : 'Cours annulé'}
+          </label>
+        )}
         {error && (
           <p role="alert" className="cal-error">
             {error}
@@ -401,7 +423,10 @@ function DayList({ day, lessons, edit }: { day: string; lessons: Lesson[]; edit:
           )}
           <button
             style={accent(l)}
-            className={'cal-lesson ' + (l.cancelled ? 'is-cancelled' : '')}
+            data-lesson-id={l.id}
+            className={
+              'cal-lesson ' + (l.type === 'Examen' ? 'is-exam ' : '') + (l.cancelled ? 'is-cancelled' : '')
+            }
             onClick={() => edit(l)}
           >
             <span>
@@ -410,7 +435,7 @@ function DayList({ day, lessons, edit }: { day: string; lessons: Lesson[]; edit:
             </span>
             <span>
               <strong>
-                {l.type} · {l.subject}
+                {l.type === 'Examen' ? <span className="cal-tag">Partiel</span> : l.type + ' · '} {l.subject}
               </strong>
               <small>
                 {[l.teacher, l.group, l.campus, l.reminder != null ? 'Rappel ' + l.reminder + ' min' : '']
@@ -440,17 +465,24 @@ function Week({
   daysMap,
   date,
   setDate,
+  openDay,
   edit,
 }: {
   days: string[]
   daysMap: Map<string, Lesson[]>
   date: string
   setDate: (d: string) => void
+  openDay: (d: string) => void
   edit: Edit
 }) {
   const lessons = days.flatMap((day) => daysMap.get(day) ?? [])
   const first = Math.floor(Math.min(8, ...lessons.map((l) => dayOffset(l.start))))
-  const last = Math.ceil(Math.max(18, ...lessons.map((l) => dayOffset(l.end))))
+  const last = Math.ceil(
+    Math.max(
+      18,
+      ...lessons.map((l) => (l.end.slice(0, 10) === l.start.slice(0, 10) ? dayOffset(l.end) : 24)),
+    ),
+  )
   const span = last - first
   const today = localDate()
   return (
@@ -461,44 +493,73 @@ function Week({
             <small key={i}>{String(i + first).padStart(2, '0')}:00</small>
           ))}
         </div>
-        {days.map((day) => (
-          <div key={day} className={day === today ? 'cal-today' : ''}>
-            <button
-              className={'cal-date ' + (day === date ? 'on' : '')}
-              aria-label={longDate(day)}
-              onClick={() => setDate(day)}
-            >
-              <small>{shortDate(day, { weekday: 'short' })}</small>
-              <b>{Number(day.slice(-2))}</b>
-            </button>
-            <div className="cal-lane">
-              {lanes(daysMap.get(day) ?? []).map(({ lesson: l, lane, width }) => {
-                const start = dayOffset(l.start)
-                const block = dayOffset(l.end) - start
-                return (
-                  <button
-                    key={l.id}
-                    title={title(l)}
-                    aria-label={title(l)}
-                    className={'cal-block ' + (l.cancelled ? 'is-cancelled' : '')}
-                    onClick={() => edit(l)}
-                    style={{
-                      ...accent(l),
-                      top: (100 * (start - first)) / span + '%',
-                      height: 'calc(' + (100 * block) / span + '% - 3px)',
-                      left: (100 * lane) / width + '%',
-                      width: 'calc(' + 100 / width + '% - 5px)',
-                    }}
-                  >
-                    <b>{l.cancelled ? 'Annulé' : l.subject}</b>
-                    {block >= 0.8 && <span>{clock(l)}</span>}
-                    {block >= 1.15 && <span>{[l.type, l.room].filter(Boolean).join(' · ')}</span>}
+        {days.map((day) => {
+          const entries = daysMap.get(day) ?? []
+          const count = entries.filter((l) => l.type === 'Examen' && !l.cancelled).length
+          const blocks = lanes(entries)
+          return (
+            <div key={day} className={day === today ? 'cal-today' : ''}>
+              <button
+                className={'cal-date ' + (count ? 'has-exam ' : '') + (day === date ? 'on' : '')}
+                aria-label={
+                  longDate(day) + (count ? ' · ' + count + ' partiel' + (count > 1 ? 's' : '') : '')
+                }
+                onClick={() => setDate(day)}
+              >
+                <small>{shortDate(day, { weekday: 'short' })}</small>
+                <b>{Number(day.slice(-2))}</b>
+              </button>
+              <div className="cal-lane">
+                {blocks.some((b) => b.width > 3) ? (
+                  <button className="cal-many" onClick={() => openDay(day)}>
+                    {entries.length} créneaux
+                    {count > 0 && (
+                      <span className="cal-tag">
+                        {count} partiel{count > 1 ? 's' : ''}
+                      </span>
+                    )}
+                    <ChevronRight />
                   </button>
-                )
-              })}
+                ) : (
+                  blocks.map(({ lesson: l, lane, width }) => {
+                    const start = dayOffset(l.start)
+                    const block = (l.end.slice(0, 10) === day ? dayOffset(l.end) : 24) - start
+                    return (
+                      <button
+                        key={l.id}
+                        title={title(l)}
+                        aria-label={title(l)}
+                        className={
+                          'cal-block ' +
+                          (l.type === 'Examen' ? 'is-exam ' : '') +
+                          (l.cancelled ? 'is-cancelled' : '')
+                        }
+                        onClick={() => edit(l)}
+                        style={{
+                          ...accent(l),
+                          top: (100 * (start - first)) / span + '%',
+                          height: 'calc(' + (100 * block) / span + '% - 3px)',
+                          left: (100 * lane) / width + '%',
+                          width: 'calc(' + 100 / width + '% - 5px)',
+                        }}
+                      >
+                        <b>
+                          {l.cancelled ? 'Annulé' : (l.type === 'Examen' ? 'Partiel · ' : '') + l.subject}
+                        </b>
+                        {block >= 0.8 && <span>{clock(l)}</span>}
+                        {block >= 1.15 && (
+                          <span>
+                            {[l.type === 'Examen' ? '' : l.type, l.room].filter(Boolean).join(' · ')}
+                          </span>
+                        )}
+                      </button>
+                    )
+                  })
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
       <div className="cal-mobile">
         <DayList day={date} lessons={daysMap.get(date) ?? []} edit={edit} />
@@ -527,11 +588,20 @@ function Month({
       {Array.from({ length: 42 }, (_, i) => {
         const day = move(startWeek(first), i)
         const list = (daysMap.get(day) ?? []).filter((l) => !l.cancelled)
+        const count = list.filter((l) => l.type === 'Examen').length
+        if (count) list.sort((a, b) => Number(b.type === 'Examen') - Number(a.type === 'Examen'))
         return (
           <button
             key={day}
-            aria-label={longDate(day) + ' · ' + list.length + ' cours'}
+            aria-label={
+              longDate(day) +
+              ' · ' +
+              list.length +
+              ' créneaux' +
+              (count ? ' dont ' + count + ' partiel' + (count > 1 ? 's' : '') : '')
+            }
             className={[
+              count ? 'has-exam' : '',
               day === today ? 'cal-today' : '',
               day === date ? 'picked' : '',
               day.slice(0, 7) !== date.slice(0, 7) ? 'outside' : '',
@@ -540,7 +610,8 @@ function Month({
           >
             <b>{Number(day.slice(-2))}</b>
             {list.slice(0, 2).map((l) => (
-              <span style={accent(l)} key={l.id}>
+              <span style={accent(l)} key={l.id} title={title(l)}>
+                {l.type === 'Examen' ? 'Partiel · ' : ''}
                 {l.subject}
               </span>
             ))}
@@ -553,116 +624,24 @@ function Month({
   )
 }
 
-function Exams({ items, now, edit, update }: { items: Lesson[]; now: number; edit: Edit; update: Edit }) {
-  const [past, setPast] = useState(false)
-  const list = items.filter((l) => past === (Date.parse(l.end) < now || !!l.cancelled))
-  if (past) list.reverse()
-  const plan = list
-    .filter((l) => l.revision && !l.cancelled)
-    .sort((a, b) => a.revision!.localeCompare(b.revision!))
-  return (
-    <>
-      <div className="row">
-        <div className="tabs">
-          <button className={!past ? 'active' : ''} onClick={() => setPast(false)}>
-            À venir
-          </button>
-          <button className={past ? 'active' : ''} onClick={() => setPast(true)}>
-            Historique
-          </button>
-        </div>
-        <small>
-          {list.length} partiel{list.length > 1 ? 's' : ''}
-        </small>
-      </div>
-      {!list.length && <div className="card">Aucun partiel {past ? 'dans l’historique' : 'à venir'}.</div>}
-      {!past && plan.length > 0 && (
-        <section className="card cal-stack">
-          <h3 className="row">
-            <CalendarDays size={17} /> Planning de révision
-          </h3>
-          {plan.map((l) => (
-            <div key={l.id} className="between">
-              <b>
-                {shortDate(l.revision!)} · {l.revision!.slice(11)}
-              </b>
-              <span>
-                {l.subject} {l.goal ? '· ' + l.goal : ''}
-              </span>
-              <button onClick={() => edit(l)}>Modifier</button>
-            </div>
-          ))}
-        </section>
-      )}
-      <div className="cal-exams">
-        {list.map((l) => {
-          const gap = Math.ceil((Date.parse(l.start) - now) / 60000)
-          const count =
-            gap > 1440 ? Math.floor(gap / 1440) + ' j ' + Math.floor((gap % 1440) / 60) + ' h' : duration(gap)
-          return (
-            <article className="card cal-stack cal-exam" style={accent(l)} key={l.id}>
-              <div className="between">
-                <span className="pill">
-                  <AlarmClock size={14} />
-                  {l.cancelled ? 'Annulé' : past ? 'Passé' : gap > 0 ? 'Dans ' + count : 'En cours'}
-                </span>
-                <button aria-label={'Modifier ' + l.subject} className="icon ghost" onClick={() => edit(l)}>
-                  <Pencil size={16} />
-                </button>
-              </div>
-              <div>
-                <h2>{l.subject}</h2>
-                <p>{longDate(l.start)}</p>
-                <p className="muted">
-                  {[clock(l), l.room, l.weight ? 'Coeff. ' + l.weight : ''].filter(Boolean).join(' · ')}
-                </p>
-              </div>
-              <div className="cal-stack">
-                <div className="between">
-                  <strong>Préparation</strong>
-                  <b>{l.preparation != null ? l.preparation + ' %' : 'À renseigner'}</b>
-                </div>
-                <progress max={100} value={l.preparation ?? 0} aria-label={'Préparation ' + l.subject} />
-                {l.goal && <p>{l.goal}</p>}
-                {l.chapters?.map((c, i) => (
-                  <label className="cal-check" key={i}>
-                    <input
-                      type="checkbox"
-                      checked={c.done}
-                      disabled={past}
-                      onChange={() =>
-                        update({
-                          ...l,
-                          chapters: l.chapters!.map((v, j) => (j === i ? { ...v, done: !v.done } : v)),
-                        })
-                      }
-                    />
-                    {c.done ? <s>{c.title}</s> : c.title}
-                  </label>
-                ))}
-              </div>
-              {l.link && validLink(l.link) && (
-                <a href={l.link} target="_blank" rel="noopener noreferrer">
-                  Document de révision ↗
-                </a>
-              )}
-              {!past && (
-                <button onClick={() => edit(l)}>
-                  <BookOpen size={16} />
-                  Préparer ce partiel
-                </button>
-              )}
-            </article>
-          )
-        })}
-      </div>
-    </>
-  )
-}
-
-export default function Calendar(props: Props) {
+export default function Calendar(props: Props & { sourceLessons: Lesson[] }) {
   const { data, go, save, page, editing, onClose } = props
   const exams = page === 'exams'
+  const [selected, setSelected] = useState<string>(() => history.state?.examId ?? '')
+  const [target, setTarget] = useState('')
+  function select(id: string) {
+    setSelected(id)
+    if (exams) history.replaceState({ ...history.state, examId: id }, '')
+  }
+  useEffect(() => {
+    if (page !== 'calendar' || !target) return
+    const button = Array.from(document.querySelectorAll<HTMLButtonElement>('.cal-day [data-lesson-id]')).find(
+      (el) => el.dataset.lessonId === target,
+    )
+    button?.focus({ preventScroll: true })
+    button?.scrollIntoView({ block: 'nearest' })
+    setTarget('')
+  }, [page, target])
   const [date, setDate] = useState(() => localDate())
   const [mode, setMode] = useState<View>('Semaine')
   const [query, setQuery] = useState('')
@@ -675,6 +654,11 @@ export default function Calendar(props: Props) {
     return () => clearInterval(timer)
   }, [])
   useEffect(() => {
+    if (exams && editing && editing !== 'new') {
+      select(editing)
+      onClose?.()
+      return
+    }
     if (editing) {
       const entry =
         editing === 'new' ? blank(data, localDate(), exams) : data.lessons.find((l) => l.id === editing)
@@ -692,6 +676,8 @@ export default function Calendar(props: Props) {
   const search = query.trim().toLocaleLowerCase('fr')
   const view = search ? 'Liste' : mode
   const sorted = [...daysMap.values()].flat()
+  const examItems = sorted.filter((l) => l.type === 'Examen')
+  const upcoming = examItems.find((l) => !l.cancelled && Date.parse(l.start) > now)
   const period = sorted.filter((l) =>
     view === 'Semaine'
       ? week.includes(l.start.slice(0, 10))
@@ -704,6 +690,7 @@ export default function Calendar(props: Props) {
             : past === Date.parse(l.end) < now,
   )
   const groups = Array.from(byDay(period))
+  const examCount = period.filter((l) => !l.cancelled && l.type === 'Examen').length
   if (past && !search) groups.reverse()
   const { total, overlap } = slots(period)
   const existing = draft && data.lessons.find((l) => l.id === draft.id)
@@ -712,13 +699,19 @@ export default function Calendar(props: Props) {
     onClose?.()
   }
   function update(l: Lesson) {
-    const previous = data.lessons.find((e) => e.id === l.id)
-    const lessons = previous ? data.lessons.map((e) => (e.id === l.id ? l : e)) : [...data.lessons, l]
+    if (fromAuriga(l)) {
+      save(saveExamPlan(data, l))
+      return
+    }
+    const local = props.sourceLessons
+    const previous = local.find((e) => e.id === l.id)
+    const lessons = previous ? local.map((e) => (e.id === l.id ? l : e)) : [...local, l]
     const diff = diffLesson(previous, l)
     save({ lessons, ...(diff ? { history: withHistory(data, 'Saisie', [diff]) } : {}) })
   }
   function submit(l: Lesson) {
     update(l)
+    if (l.type === 'Examen') select(l.id)
     setDate(l.start.slice(0, 10))
     setQuery('')
     if (mode === 'Liste') setPast(Date.parse(l.end) < now)
@@ -727,7 +720,7 @@ export default function Calendar(props: Props) {
   function remove() {
     if (!existing) return
     save({
-      lessons: data.lessons.filter((e) => e.id !== existing.id),
+      lessons: props.sourceLessons.filter((e) => e.id !== existing.id),
       history: withHistory(data, 'Saisie', ['Suppression · ' + title(existing)]),
     })
     close()
@@ -738,6 +731,16 @@ export default function Calendar(props: Props) {
       d.setMonth(d.getMonth() + n)
       setDate(localDate(d))
     } else setDate(move(date, n * (mode === 'Jour' ? 1 : 7)))
+  }
+  function openDay(day: string) {
+    setDate(day)
+    setMode('Jour')
+    setQuery('')
+  }
+  function showExam(l: Lesson) {
+    openDay(l.start.slice(0, 10))
+    setTarget(l.id)
+    if (exams) go('calendar')
   }
   const heading =
     view === 'Mois'
@@ -756,9 +759,9 @@ export default function Calendar(props: Props) {
   const edit = (l: Lesson) => setDraft(l)
   return (
     <div className="stack calendar">
-      <div className="between cal-actions">
-        <div className="row">
-          {!exams && (
+      {!exams && (
+        <div className="between cal-actions">
+          <div className="row">
             <label className="cal-find">
               <Search size={16} />
               <input
@@ -772,44 +775,46 @@ export default function Calendar(props: Props) {
                 placeholder="Matière, salle, enseignant…"
               />
             </label>
-          )}
-          {exams && (
-            <button onClick={() => go('calendar')}>
-              <CalendarDays size={16} />
-              Voir le planning
+          </div>
+          <div className="row">
+            <button className="cal-file" aria-label="Importer" onClick={() => go('import')}>
+              <FileUp size={16} />
+              <span>Importer</span>
             </button>
-          )}
+            <button
+              className="cal-file"
+              aria-label="ICS"
+              disabled={!data.lessons.length}
+              title="Exporter tout le planning pour Google Agenda, Outlook ou Apple Calendrier"
+              onClick={() => download('planning.ics', exportICS(data.lessons), 'text/calendar')}
+            >
+              <Download size={16} />
+              <span>ICS</span>
+            </button>
+            <button
+              className="primary"
+              onClick={() => edit(blank(data, view === 'Liste' ? today : date, false))}
+            >
+              <Plus size={16} />
+              Ajouter un cours
+            </button>
+          </div>
         </div>
-        <div className="row">
-          {!exams && (
-            <>
-              <button className="cal-file" aria-label="Importer" onClick={() => go('import')}>
-                <FileUp size={16} />
-                <span>Importer</span>
-              </button>
-              <button
-                className="cal-file"
-                aria-label="ICS"
-                disabled={!data.lessons.length}
-                title="Exporter tout le planning pour Google Agenda, Outlook ou Apple Calendrier"
-                onClick={() => download('planning.ics', exportICS(data.lessons), 'text/calendar')}
-              >
-                <Download size={16} />
-                <span>ICS</span>
-              </button>
-            </>
-          )}
-          <button
-            className="primary"
-            onClick={() => edit(blank(data, exams || view === 'Liste' ? today : date, exams))}
-          >
-            <Plus size={16} />
-            {exams ? 'Ajouter un partiel' : 'Ajouter un cours'}
-          </button>
-        </div>
-      </div>
+      )}
       {exams ? (
-        <Exams items={sorted.filter((l) => l.type === 'Examen')} now={now} edit={edit} update={update} />
+        <Exams
+          items={examItems}
+          now={now}
+          edit={edit}
+          update={update}
+          select={select}
+          selected={selected}
+          validLink={validLink}
+          add={() => edit(blank(data, today, true))}
+          imports={() => go('import')}
+          rejected={data.auriga?.exams ? examSnapshot(data.auriga.exams.rows).rejected : 0}
+          show={showExam}
+        />
       ) : (
         <>
           <section className="card cal-stack cal-board">
@@ -850,7 +855,7 @@ export default function Calendar(props: Props) {
                   </div>
                 )}
                 <small>
-                  {period.length} cours · {duration(total)}
+                  {period.length} créneau{period.length > 1 ? 'x' : ''} · {duration(total)}
                 </small>
               </div>
             ) : (
@@ -869,7 +874,17 @@ export default function Calendar(props: Props) {
                     </h3>
                   </div>
                   <div className="row">
-                    <small>{duration(total)} de cours</small>
+                    <small>
+                      {duration(total)}
+                      {examCount ? (
+                        <span className="cal-count">
+                          {' '}
+                          · {examCount} partiel{examCount > 1 ? 's' : ''}
+                        </span>
+                      ) : (
+                        ' de cours'
+                      )}
+                    </small>
                     <button onClick={() => setDate(today)}>Aujourd’hui</button>
                     <label className="cal-picker">
                       <CalendarDays size={16} />
@@ -886,6 +901,19 @@ export default function Calendar(props: Props) {
                     </label>
                   </div>
                 </div>
+                {upcoming && view === 'Semaine' && week.includes(today) && (
+                  <button className="cal-next" onClick={() => showExam(upcoming)}>
+                    <BookOpen />
+                    <span>
+                      <strong>Prochain partiel</strong> · {upcoming.subject}
+                    </span>
+                    <span>
+                      {shortDate(upcoming.start, { day: 'numeric', month: 'short', year: 'numeric' })} ·{' '}
+                      {clock(upcoming)}
+                    </span>
+                    <ChevronRight />
+                  </button>
+                )}
                 {overlap.size > 0 && (
                   <small className="cal-error">
                     {overlap.size} chevauchement{overlap.size > 1 ? 's' : ''} · Temps commun compté une seule
@@ -895,20 +923,17 @@ export default function Calendar(props: Props) {
               </>
             )}
             {view === 'Semaine' && (
-              <Week days={week} daysMap={daysMap} date={date} setDate={setDate} edit={edit} />
-            )}
-            {view === 'Jour' && <DayList day={date} lessons={daysMap.get(date) ?? []} edit={edit} />}
-            {view === 'Mois' && (
-              <Month
-                first={first}
-                date={date}
+              <Week
+                days={week}
                 daysMap={daysMap}
-                pick={(day) => {
-                  setDate(day)
-                  setMode('Jour')
-                }}
+                date={date}
+                setDate={setDate}
+                openDay={openDay}
+                edit={edit}
               />
             )}
+            {view === 'Jour' && <DayList day={date} lessons={daysMap.get(date) ?? []} edit={edit} />}
+            {view === 'Mois' && <Month first={first} date={date} daysMap={daysMap} pick={openDay} />}
             {view === 'Liste' && (
               <>
                 {!period.length && <p className="muted">Aucun cours pour cette sélection.</p>}
@@ -931,7 +956,7 @@ export default function Calendar(props: Props) {
           data={data}
           close={close}
           submit={submit}
-          remove={existing ? remove : undefined}
+          remove={existing && !fromAuriga(existing) ? remove : undefined}
         />
       )}
     </div>

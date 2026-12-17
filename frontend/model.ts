@@ -52,6 +52,10 @@ export type Lesson = {
   revision?: string
 }
 export type Attachment = { name: string; url: string }
+export type ExamPlan = Pick<
+  Lesson,
+  'id' | 'weight' | 'preparation' | 'chapters' | 'goal' | 'link' | 'revision' | 'reminder'
+>
 export type Task = {
   id: string
   title: string
@@ -102,6 +106,7 @@ export type Data = {
   subjects: Subject[]
   rules?: Rules
   lessons: Lesson[]
+  examPlans?: ExamPlan[]
   tasks: Task[]
   absences: Absence[]
   routes: Route[]

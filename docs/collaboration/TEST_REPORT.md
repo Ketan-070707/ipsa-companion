@@ -1,5 +1,15 @@
 # Contrôle de livraison · 15 décembre 2026
 
+## Partiels et planning · 17 décembre 2026
+
+La nouvelle compilation locale a réussi les 63 tests Vitest, les 12 tests Python et les 35 parcours Playwright. Vérification du serveur déjà actif sur le port 4174 et de la correspondance avec le fichier construit. Installation de contrôle des dépendances dans une copie isolée des manifestes. Le build TypeScript et Vite aboutit avec les avertissements de directive de Lucide.
+
+Les contrôles sur données fictives couvrent la lecture des dates françaises et ISO, les salles multiples, les refus de lignes ambiguës, les doublons ICS, les annulations et la restauration JSON. Les parcours Chrome à 320, 390 et 1440 px couvrent le relevé Auriga, la recherche, la liste et l’historique, les révisions, un changement de salle, les quatre vues du planning, le raccourci de la semaine et l’export ICS. Les captures ont été contrôlées en clair et en sombre. Chrome DevTools n’a signalé aucune exception dans ces parcours.
+
+Un contrôle séparé avec le cache activé a retrouvé un partiel, sa salle et sa préparation à 100 % dans un nouvel onglet hors ligne après fermeture du premier. Ces vérifications utilisent des profils Chrome isolés, sans connexion à un compte scolaire ni test sur téléphone physique.
+
+## Livraison précédente
+
 Windows, Node.js 26.15.0, npm 11.21.3, Python 3.13.17, Chrome local. Données exclusivement synthétiques. Sources du commit 28572bd extraites par git archive dans une copie propre, puis nouvelle installation et contrôles après correction de la persistance. Les tests navigateur ont utilisé le serveur du projet réinstallé sur le port 4174 avec le même code. Voir [commandes](../../CONTRIBUTING.md).
 
 | Contrôle | Résultat local |

@@ -33,6 +33,15 @@ const page = z.enum([
   'settings',
 ])
 const snapshot = z.object({ date: time, rows: z.array(z.array(z.string().max(500)).max(32)).max(3001) })
+const plan = {
+  reminder: num.optional(),
+  weight: positive.optional(),
+  preparation: num.max(100).optional(),
+  chapters: check.optional(),
+  goal: str.optional(),
+  link: str.refine((s) => !s || /^https?:\/\//i.test(s)).optional(),
+  revision: opt,
+}
 const schema = z.object({
   profile: z.object({
     name: str,
@@ -81,6 +90,7 @@ const schema = z.object({
       resit: z.enum(['none', 'best', 'latest']),
     })
     .optional(),
+  examPlans: z.array(z.object({ id, ...plan })).optional(),
   lessons: z.array(
     z
       .object({
@@ -94,13 +104,7 @@ const schema = z.object({
         group: str,
         campus: str,
         cancelled: flag.optional(),
-        reminder: num.optional(),
-        weight: positive.optional(),
-        preparation: num.max(100).optional(),
-        chapters: check.optional(),
-        goal: str.optional(),
-        link: str.refine((s) => !s || /^https?:\/\//i.test(s)).optional(),
-        revision: opt,
+        ...plan,
       })
       .refine((l) => Date.parse(l.end) > Date.parse(l.start)),
   ),
@@ -139,7 +143,7 @@ const schema = z.object({
 })
 export function validate(input: unknown): Data {
   const data = schema.parse(input)
-  for (const rows of [data.tasks, data.grades, data.absences, data.lessons, data.routes, data.widgets])
+  for (const rows of [data.tasks, data.grades, data.absences, data.lessons, data.examPlans ?? [], data.routes, data.widgets])
     if (new Set(rows.map((r) => r.id)).size !== rows.length) throw Error('ID dupliqué')
   if (
     new Set(data.subjects.map((s) => JSON.stringify([s.semester, s.subject]))).size !== data.subjects.length

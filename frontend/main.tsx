@@ -1,4 +1,5 @@
 import { Portals } from './Portals'
+import { scheduled } from './examSchedule'
 import { Edusign } from './Edusign'
 import { createRoot } from 'react-dom/client'
 import {
@@ -93,8 +94,9 @@ function Palette({ data, go, add, close }: Props & { add: boolean; close: () => 
         ...data.lessons.map(
           (l) =>
             [
-              'calendar',
-              l.subject + ' · ' + l.start.replace('T', ' ') + ' · ' + l.room + ' ' + l.teacher,
+              l.type === 'Examen' ? 'exams' : 'calendar',
+              (l.type === 'Examen' ? 'Partiel · ' : '') +
+                l.subject + ' · ' + l.start.replace('T', ' ') + ' · ' + l.room + ' ' + l.teacher,
               l.id,
             ] as [Page, string, string],
         ),
@@ -194,7 +196,7 @@ function App({ initial }: { initial: Data }) {
   const save = useCallback((patch: Partial<Data>) => {
     const prev = latest.current,
       d = { ...prev, ...patch },
-      alerts = changes(prev, d)
+      alerts = changes(scheduled(prev), scheduled(d))
     if (alerts.length) {
       d.notices = [...alerts, ...d.notices].slice(0, 500)
       if (!d.frequency || Date.now() - notified.current >= d.frequency * 60000) {
@@ -268,7 +270,10 @@ function App({ initial }: { initial: Data }) {
   useEffect(() => {
     document.title = pages[page][0] + ' · IPSA Companion'
   }, [page])
-  const props = { data, save, go, page, editing, onClose: () => edit(undefined) }
+  const props = {
+    data: page === 'import' || page === 'settings' ? data : scheduled(data),
+    save, go, page, editing, onClose: () => edit(undefined),
+  }
   const start = () => show('setup')
   const [generation, bump] = useState(0)
   const replace = async (d: Data) => {
@@ -320,7 +325,7 @@ function App({ initial }: { initial: Data }) {
     case 'import':
     case 'calendar':
     case 'exams':
-      content = <Calendar {...props} />
+      content = <Calendar {...props} sourceLessons={data.lessons} />
       break
     case 'attendance':
     case 'travel':

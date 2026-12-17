@@ -1,5 +1,11 @@
 # Relève
 
+## Partiels et planning · 17 décembre 2026
+
+La compilation locale intègre la nouvelle page Partiels et son accès au jour de l’épreuve. Les copies Auriga déjà présentes sont lues à l’ouverture. Aucun nouvel import n’est nécessaire si elles contiennent les dates et les horaires. La table d’origine reste disponible dans Imports. Les fiches Auriga conservent les révisions personnelles dans `examPlans`. Préserver la distinction entre la liste stockée `data.lessons` et les créneaux calculés par `scheduled` en modifiant les imports ou le calendrier.
+
+Pour reproduire les contrôles, exécuter `npm test -- tests/aurigaExams.test.ts tests/examSchedule.test.ts`, puis `npm run e2e -- tests/exams.spec.ts tests/calendar.spec.ts tests/portals.spec.ts` avec le serveur local sur le port 4174. Utiliser uniquement des fixtures synthétiques. Si une ancienne version est encore ouverte, fermer toutes les fenêtres de Companion puis relancer l’application. Les changements locaux ne sont pas publiés.
+
 Repartir du dernier commit sur main et vérifier les changements non suivis. Lire [les instructions de contribution](../../CONTRIBUTING.md). Les tests les plus importants sont dans tests/grades.spec.ts, tests/calendar.spec.ts, tests/home.spec.ts et tests/life.spec.ts. Les tests Python couvrent le serveur et les protections du lanceur.
 
 Pour vérifier une livraison, installer dans une copie propre, compiler, lancer le serveur puis exécuter Playwright. Comparer les captures de scripts/screens.mjs après les modifications CSS. Garder les anciennes données du navigateur. Les captures doivent venir du contexte éphémère de démonstration.
